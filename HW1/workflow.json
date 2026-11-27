@@ -55,18 +55,52 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e6584754-7c34-49f1-884a-c435de1dc169",
+              "leftValue": "={{ /\\bprice\\b/i.test(String($json.Message ?? '')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        16
+      ],
+      "id": "a82a7b63-c9ef-4db7-a807-6d4acfb0229e"
+    },
+    {
+      "parameters": {
         "assignments": {
           "assignments": [
             {
               "id": "166aa02a-0634-4498-aac6-a27071ea3da6",
               "name": "To Do",
-              "value": "={{ /\\bprice\\b/i.test($json.Message) ? 'call customer' : '' }}",
+              "value": "call customer",
               "type": "string"
             },
             {
               "id": "6ba53632-2f84-4dd8-bf50-f5e2608511b1",
               "name": "Label",
-              "value": "={{ /\\bprice\\b/i.test($json.Message) ? 'price issue' : '' }}",
+              "value": "price issue",
               "type": "string"
             }
           ]
@@ -79,8 +113,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        224,
-        16
+        416,
+        -80
       ]
     },
     {
@@ -175,8 +209,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        464,
-        16
+        624,
+        48
       ]
     }
   ],
@@ -196,7 +230,7 @@
       "main": [
         [
           {
-            "node": "Set price follow-up",
+            "node": "If",
             "type": "main",
             "index": 0
           }
@@ -205,6 +239,24 @@
     },
     "Set price follow-up": {
       "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Set price follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Append row in sheet",
