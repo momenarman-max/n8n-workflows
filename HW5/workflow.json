@@ -1,0 +1,494 @@
+{
+  "name": "HW5 - AI Trend Intelligence",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "043e1a5c-2eb1-40a0-be53-5ed64c3ce451",
+      "name": "Chat Message (Topic)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "var raw = String($input.first().json.chatInput || \"\").trim();\nvar idx = raw.lastIndexOf(\"|\");\nvar topic = \"\";\nvar recipient = \"\";\nvar errors = [];\nif (idx < 0) {\n  errors.push(\"Use the format: topic | recipient@email.com\");\n  topic = raw;\n} else {\n  topic = raw.slice(0, idx).trim();\n  recipient = raw.slice(idx + 1).trim();\n}\nif (idx >= 0 && !topic) errors.push(\"Topic is empty\");\nvar at = recipient.indexOf(\"@\");\nvar okEmail = at > 0 && recipient.indexOf(\"@\", at + 1) < 0 && recipient.indexOf(\" \") < 0 && recipient.indexOf(\".\", at) > at + 1 && recipient.charAt(recipient.length - 1) !== \".\";\nif (idx >= 0 && !okEmail) errors.push(\"Recipient email is not valid: \" + recipient);\nreturn [{ json: { inputValid: errors.length === 0, errors: errors, topic: topic, recipient: recipient } }];"
+      },
+      "id": "d0fff687-95c5-484e-a0cc-8ef8513e7fb9",
+      "name": "Parse Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.inputValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9d36bc06-f285-40a5-a9e0-80cd99bd5467",
+      "name": "Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        496,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research this topic: {{ $json.topic }}",
+        "options": {
+          "systemMessage": "You are a Research Agent. Make exactly two sequential web_search calls for recent coverage of the user topic. Use distinct search terms and cover different angles. Combine the results from both calls and select at least 5 relevant, distinct URLs. Include all selected sources in the sources array, even if some only provide background. Use real URLs and facts from the search results. Prefer sources published in the last year. If a date is unavailable, write \"date not shown\". Identify 2 or 3 trends, citing selected URLs for each. Return only JSON with this shape: {\"topic\":\"\", \"sources\":[{\"title\":\"\",\"date\":\"\",\"summary\":\"\",\"url\":\"\"}], \"trends\":[{\"name\":\"\",\"description\":\"\",\"source_urls\":[\"\"]}]}",
+          "maxIterations": 12
+        }
+      },
+      "id": "db55f1e8-288f-4e49-94ec-e1d96b6fd2a6",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        800,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search the live web with Brave Search. Input is a search query. Returns titles, URLs, descriptions and page ages of current results.",
+        "query": "={{ $fromAI(\"query\", \"The web search query for the topic\", \"string\") }}",
+        "count": 6,
+        "additionalParameters": {
+          "freshness": "pm"
+        }
+      },
+      "id": "9131b8a9-66b5-40f9-8a70-a71c0e202e2d",
+      "name": "web_search",
+      "type": "@brave/n8n-nodes-brave-search.braveSearchTool",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "var raw = String($input.first().json.output || \"\");\nvar fence = String.fromCharCode(96, 96, 96);\nvar txt = raw.split(fence).join(\"\").trim();\nif (txt.toLowerCase().indexOf(\"json\") === 0) { txt = txt.slice(4); }\nvar a = txt.indexOf(\"{\");\nvar b = txt.lastIndexOf(\"}\");\nvar data = null;\nvar errors = [];\ntry { data = JSON.parse(txt.slice(a, b + 1)); } catch (e) { errors.push(\"Research output is not valid JSON\"); }\nvar sources = [];\nvar trends = [];\nif (data) {\n  var seen = {};\n  var list = Array.isArray(data.sources) ? data.sources : [];\n  for (var i = 0; i < list.length; i++) {\n    var s = list[i] || {};\n    var url = String(s.url || \"\").trim();\n    if (url.indexOf(\"http\") === 0 && s.title && s.summary && !seen[url]) { seen[url] = true; sources.push(s); }\n  }\n  trends = Array.isArray(data.trends) ? data.trends : [];\n  if (sources.length < 5) errors.push(\"Only \" + sources.length + \" valid sources found (need at least 5)\");\n  if (trends.length < 2 || trends.length > 3) errors.push(trends.length + \" trends found (need 2-3)\");\n  for (var j = 0; j < trends.length; j++) {\n    var urls = Array.isArray(trends[j].source_urls) ? trends[j].source_urls : [];\n    var ok = urls.filter(function (u) { return seen[String(u).trim()]; });\n    if (ok.length === 0) errors.push(\"Trend \\\"\" + trends[j].name + \"\\\" has no source link from the collected sources\");\n  }\n}\nvar topic = (data && data.topic) ? data.topic : $(\"Parse Input\").first().json.topic;\nreturn [{ json: { valid: errors.length === 0, errors: errors, topic: topic, recipient: $(\"Parse Input\").first().json.recipient, sourceCount: sources.length, trendCount: trends.length, sources: sources, trends: trends, researchJson: JSON.stringify({ topic: topic, sources: sources, trends: trends }, null, 2) } }];"
+      },
+      "id": "de9f572b-1d13-4f41-b9bc-672c7b52862c",
+      "name": "Validate Research",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9103c9c8-c1d4-4d1d-9f81-caa7c40d6d39",
+      "name": "Has 5+ Sources and 2-3 Trends?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1376,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $json.topic }}\n\nResearch output (validated sources and trends):\n{{ $json.researchJson }}",
+        "options": {
+          "systemMessage": "You are a Forecast Agent. You receive validated research (sources and trends). For EACH trend, predict exactly one plausible future outcome. For each prediction give: the trend name, the predicted outcome, a timeframe, a probability between 0 and 100 percent, and brief evidence-based reasoning that cites the source URLs from the research. Use only the provided research as evidence; do not add new facts or new sources. State that probabilities are subjective estimates. Return ONLY a JSON object (no markdown): {\"predictions\": [{\"trend\": string, \"outcome\": string, \"timeframe\": string, \"probability_percent\": number, \"reasoning\": string, \"evidence_urls\": [string]}]}"
+        }
+      },
+      "id": "8510dbef-28fc-4d36-bb31-d753dc97a07d",
+      "name": "Forecast Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1328,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $(\"Validate Research\").item.json.topic }}\n\nRESEARCH OUTPUT:\n{{ $(\"Validate Research\").item.json.researchJson }}\n\nFORECAST OUTPUT:\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "You are a Report Agent. Write a short analytical report in plain text using EXACTLY these sections: 1) Topic, 2) Key Trends (each with its supporting source URLs), 3) Predictions (each trend: outcome, probability 0-100%, brief reasoning), 4) Conclusions, 5) Sources (ALL source URLs from the research, one per line, with title and date). Use only the research and forecast provided. Do not add or invent any source, URL, date or fact. Keep it concise (about 400-600 words)."
+        }
+      },
+      "id": "fc8b80dc-d04c-4ee8-ad32-32ea28ebde61",
+      "name": "Report Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1680,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Validate Research\").item.json.recipient }}",
+        "subject": "=AI Trend Intelligence Report: {{ $(\"Validate Research\").item.json.topic }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8b295326-525b-4779-916a-f48e1caa540f",
+      "name": "Email Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1856,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "output",
+              "type": "string",
+              "value": "=Report on \"{{ $(\"Validate Research\").item.json.topic }}\" was emailed ({{ $(\"Validate Research\").item.json.sourceCount }} sources, {{ $(\"Validate Research\").item.json.trendCount }} trends)."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b4297196-f305-4cf1-a45d-50c755708d4d",
+      "name": "Chat Reply - Sent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2080,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "output",
+              "type": "string",
+              "value": "=Research validation failed, no report sent. Reasons: {{ $json.errors.join(\"; \") }}. Please try a more specific topic."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2dc24a76-d88a-40c8-963e-75982f0875b4",
+      "name": "Chat Reply - Validation Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1440,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "output",
+              "type": "string",
+              "value": "=Invalid input: {{ $json.errors.join(\"; \") }}. Send: topic | recipient@email.com"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6bc78946-bf07-47a2-a69b-0f0c03c133ab",
+      "name": "Chat Reply - Bad Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini",
+          "cachedResultUrl": ""
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        576
+      ],
+      "id": "39a76662-ada4-4868-b37d-717492c2ecee",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1200,
+        336
+      ],
+      "id": "be09229d-1351-441d-bbe6-96d28d436907",
+      "name": "OpenAI Chat Model1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "MiniMax-M3"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMinimax",
+      "typeVersion": 1.2,
+      "position": [
+        1552,
+        336
+      ],
+      "id": "61fc4d16-b3d2-4579-9c02-d5393d753689",
+      "name": "MiniMax Chat Model"
+    }
+  ],
+  "connections": {
+    "Chat Message (Topic)": {
+      "main": [
+        [
+          {
+            "node": "Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Input": {
+      "main": [
+        [
+          {
+            "node": "Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat Reply - Bad Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Validate Research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Research": {
+      "main": [
+        [
+          {
+            "node": "Has 5+ Sources and 2-3 Trends?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has 5+ Sources and 2-3 Trends?": {
+      "main": [
+        [
+          {
+            "node": "Forecast Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat Reply - Validation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forecast Agent": {
+      "main": [
+        [
+          {
+            "node": "Report Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Agent": {
+      "main": [
+        [
+          {
+            "node": "Email Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Report": {
+      "main": [
+        [
+          {
+            "node": "Chat Reply - Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Forecast Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MiniMax Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Report Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}

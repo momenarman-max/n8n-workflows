@@ -1,0 +1,224 @@
+{
+  "name": "HW1 - Google Sheets Append Row",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "dee419d5-5015-4992-992f-a4093131c0a5",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af3b21b9-918a-496d-aef8-398fec36ce7b",
+              "name": "Name",
+              "value": "Test Student",
+              "type": "string"
+            },
+            {
+              "id": "dd8ef62f-9971-415a-96d6-6ec6dc005894",
+              "name": "Email",
+              "value": "student@example.com",
+              "type": "string"
+            },
+            {
+              "id": "feebfcbd-7ebd-4958-a8c2-8bb3adcae4fa",
+              "name": "Phone",
+              "value": "0590000000",
+              "type": "string"
+            },
+            {
+              "id": "910782e3-e532-4790-bdd0-7af02a68f6f5",
+              "name": "Message",
+              "value": "Hello from n8n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "887c67cb-cb93-46e6-a5f6-639ba6a492c0",
+      "name": "Enter customer details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -32,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "166aa02a-0634-4498-aac6-a27071ea3da6",
+              "name": "To Do",
+              "value": "={{ /\\bprice\\b/i.test($json.Message) ? 'call customer' : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "6ba53632-2f84-4dd8-bf50-f5e2608511b1",
+              "name": "Label",
+              "value": "={{ /\\bprice\\b/i.test($json.Message) ? 'price issue' : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f3f96bf0-7e33-4ce7-8ed9-c98e64d9365d",
+      "name": "Set price follow-up",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "0",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "To Do",
+              "displayName": "To Do",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Label",
+              "displayName": "Label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "useAppend": true
+        }
+      },
+      "id": "eeda0f09-97f7-426f-967b-eb28e7f55f43",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        16
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Enter customer details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enter customer details": {
+      "main": [
+        [
+          {
+            "node": "Set price follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set price follow-up": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}
