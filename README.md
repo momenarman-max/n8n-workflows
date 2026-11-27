@@ -1,57 +1,50 @@
-# n8n workflows
+# مشاريع أتمتة باستخدام n8n
 
-Five n8n projects with screenshots and importable workflow files.
+خمسة مشاريع، لكل واحد منها صورة توضّح خطواته وملف JSON يمكن استيراده إلى n8n.
 
-To run a project, import its JSON into n8n and connect your own credentials. For HW1, select your spreadsheet and sheet. For HW3 and HW4, select your data tables. For HW4, set your operator and contact email addresses before enabling the workflow.
+## تسجيل استفسارات العملاء في Google Sheets ‏(HW1)
 
-## HW1 - Google Sheets Append Row
+![خطوات إدخال بيانات العميل وإضافتها إلى جدول Google Sheets](HW1/workflow.png)
 
-Append customer enquiries to Google Sheets and flag pricing questions for follow-up.
+عند تشغيل سير العمل يدويًا، يضيف بيانات العميل ورسالته إلى صف جديد في الجدول. وإذا وردت كلمة `price` في الرسالة، يصنّفها كاستفسار عن السعر ويسجّل مهمة للاتصال بالعميل.
 
-[Workflow JSON](HW1/workflow.json)
+[ملف سير العمل (JSON)](HW1/workflow.json)
 
-![HW1 - Google Sheets Append Row](HW1/workflow.png)
+## بوت ترجمة على تيليجرام (HW2)
 
-## HW2 - Telegram Translator Bot
+![مسار رسالة تيليجرام من استقبال النص إلى إرسال الترجمة](HW2/workflow.png)
 
-Translate Arabic and English messages in Telegram.
+يرسل المستخدم نصًا بالعربية فيردّ البوت بترجمته إلى الإنجليزية، أو يرسل نصًا بالإنجليزية فيترجمه إلى العربية. ويعرض الأمر `/help` طريقة الاستخدام.
 
-[Workflow JSON](HW2/workflow.json)
+[ملف سير العمل (JSON)](HW2/workflow.json) · [مثال على محادثة ترجمة](HW2/detail-1.png)
 
-![HW2 - Telegram Translator Bot](HW2/workflow.png)
+## إدارة المهام من تيليجرام (HW3)
 
-[Telegram example](HW2/detail-1.png)
+![خطوات ربط محادثة تيليجرام بجدول المهام في n8n](HW3/workflow.jpg)
 
-## HW3 - Telegram Task Manager
+يكتب المستخدم طلبه في المحادثة، مثل «أضف مهمة شراء الكتب» أو «اعرض مهامي المفتوحة». يحفظ البوت المهام في جدول داخل n8n، ويمكن للمستخدم إغلاق المهمة أو حذفها من المحادثة نفسها.
 
-Add, list, close and delete tasks from Telegram using an n8n data table.
+[ملف سير العمل (JSON)](HW3/workflow.json) · [مثال على إدارة المهام](HW3/detail-1.png)
 
-[Workflow JSON](HW3/workflow.json)
+## استقبال بلاغات مدينة الخليل (HW4)
 
-![HW3 - Telegram Task Manager](HW3/workflow.jpg)
+![مراحل استقبال البلاغ والتحقق من عنوانه وتسجيله](HW4/workflow.png)
 
-[Telegram example](HW3/detail-1.png)
+يرسل المستخدم بلاغًا عبر تيليجرام. إذا كان العنوان ناقصًا، يطلب البوت التفاصيل. وبعد التحقق من العنوان، يسجّل البلاغ ويرسل رقمه للمستخدم. وإذا كان البلاغ عاجلًا، يُرسل تنبيهًا بالبريد الإلكتروني إلى المسؤول.
 
-## HW4 - AI City Appeals - Al-Khalil
+[ملف سير العمل (JSON)](HW4/workflow.json) · [استقبال البلاغ](HW4/detail-1.png) · [التحقق من العنوان](HW4/detail-2.png) · [التسجيل والإشعارات](HW4/detail-3.png)
 
-Receive municipal complaints for Al-Khalil, check addresses, register tickets and email urgent reports.
+## إعداد تقرير عن الاتجاهات الحديثة (HW5)
 
-[Workflow JSON](HW4/workflow.json)
+![مراحل البحث عن المصادر وتحليل الاتجاهات وإرسال التقرير](HW5/workflow.jpg)
 
-![HW4 - AI City Appeals - Al-Khalil](HW4/workflow.png)
+يُدخل المستخدم موضوعًا وبريد المستلِم. يبحث سير العمل عن مصادر حديثة حول الموضوع، ويستخلص منها أبرز الاتجاهات، ثم يرسل تقريرًا بالبريد يتضمّن توقّعًا لكل اتجاه وروابط المصادر.
 
-[Annotated workflow, part 1](HW4/detail-1.png)
+[ملف سير العمل (JSON)](HW5/workflow.json) · [مقتطف من التقرير المُرسل](HW5/detail-1.jpg)
 
-[Annotated workflow, part 2](HW4/detail-2.png)
+## تشغيل المشاريع
 
-[Annotated workflow, part 3](HW4/detail-3.png)
-
-## HW5 - AI Trend Intelligence
-
-Research a topic, validate sources, forecast trends and email a report.
-
-[Workflow JSON](HW5/workflow.json)
-
-![HW5 - AI Trend Intelligence](HW5/workflow.jpg)
-
-[Forecast email excerpt](HW5/detail-1.jpg)
+1. نزّل ملف JSON للمشروع الذي تريد تجربته، ثم استورده إلى n8n.
+2. اربط حسابات الخدمات التي يستخدمها المشروع.
+3. في HW1، اختر جدول Google Sheets وورقة العمل. وفي HW3 وHW4، حدّد جداول البيانات داخل n8n.
+4. قبل تفعيل HW4، اضبط بريد التواصل لخدمة التحقق من العناوين وبريد المسؤول الذي سيتلقّى التنبيهات العاجلة.
